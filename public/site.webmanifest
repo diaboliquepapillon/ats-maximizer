@@ -1,0 +1,17 @@
+{
+  "name": "ATS Elite — Resume & Cover Letter Generator",
+  "short_name": "ATS Elite",
+  "description": "ATS-optimised resume and cover letter generator with transparent scoring.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

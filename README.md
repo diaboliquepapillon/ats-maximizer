@@ -1,0 +1,187 @@
+# ATS Maximizer AI
+
+A production-ready web app that helps job seekers tailor their resume and cover letter to a job description, maximize ATS (Applicant Tracking System) compatibility, and land more interviews.
+
+## Features
+
+- **Hybrid ATS Score** — Transparent scoring across 6 dimensions (keyword match 35%, required skills 20%, tools/platforms 15%, education/certs 10%, formatting 10%, responsibility alignment 10%)
+- **Keyword Gap Analysis** — Matched vs missing keywords with synonym normalization and stuffing detection
+- **AI-Rewritten Bullets** — Experience bullets rewritten with strong action verbs, grounded only in your actual experience
+- **Optimized Summary & Skills** — Professional summary and skills section tuned to the job description
+- **3 Cover Letter Versions** — Concise, standard, and strong versions tailored to the role
+- **Interview Talking Points** — STAR-format prep grounded in your resume
+- **Formatting Checker** — Heuristic detection of ATS-unfriendly elements
+- **Section Gap Analysis** — Section-by-section review of alignment
+- **Truthfulness Validator** — Flags any output that risks overstating experience
+- **Role & Tone Selectors** — 6 roles × 4 tones for targeted output
+- **Export** — Download as plain text or markdown
+- **History** — Local session storage with up to 50 analyses
+
+## Tech Stack
+
+- **Framework**: Next.js 14 with TypeScript (App Router)
+- **Styling**: Tailwind CSS with custom dark theme
+- **UI**: Custom components built on Radix UI primitives
+- **Storage**: Local JSON file storage (no database required)
+- **LLM**: Pluggable provider — OpenRouter, HuggingFace, or Ollama
+
+## Setup
+
+### 1. Clone and Install
+
+```bash
+cd "ats-maximizer"
+npm install
+```
+
+### 2. Configure LLM Provider
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Then edit `.env.local` and add at least one provider key:
+
+#### Option A: OpenRouter (Recommended — free tier available)
+
+1. Sign up at [openrouter.ai](https://openrouter.ai)
+2. Create a free API key
+3. Set `OPENROUTER_API_KEY=your_key_here`
+4. Set `MODEL_NAME=mistralai/mistral-7b-instruct:free` (or any model you prefer)
+
+#### Option B: HuggingFace Inference API
+
+1. Sign up at [huggingface.co](https://huggingface.co)
+2. Create an access token under Settings → Access Tokens
+3. Set `HUGGINGFACE_API_KEY=your_key_here`
+4. Set `MODEL_NAME=mistralai/Mistral-7B-Instruct-v0.2`
+
+#### Option C: Local Ollama (Fully local, no cost)
+
+1. Install [Ollama](https://ollama.ai)
+2. Run: `ollama pull mistral && ollama serve`
+3. Set `OLLAMA_BASE_URL=http://localhost:11434`
+4. Set `MODEL_NAME=mistral`
+
+> **No provider configured?** The app still works — it will run keyword scoring and formatting checks locally. AI rewrites, cover letters, and interview tips require a provider.
+
+### 3. Run
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000)
+
+### 4. Build for Production
+
+```bash
+npm run build
+npm start
+```
+
+## Usage
+
+1. Go to `/dashboard`
+2. Select your **target role** and **tone**
+3. Paste the **full job description**
+4. Paste your **resume as plain text**
+5. Click **Optimize My Resume**
+6. Review your results at `/results/[id]`
+7. View past sessions at `/history`
+
+### Sample Data
+
+A sample job description and resume are included in `data/seed.json` for testing.
+
+## Project Structure
+
+```
+ats-maximizer/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                    # Landing page
+│   │   ├── layout.tsx                  # Root layout
+│   │   ├── globals.css                 # Global styles
+│   │   ├── dashboard/page.tsx          # Analysis form
+│   │   ├── results/[id]/page.tsx       # Results view
+│   │   ├── history/page.tsx            # Session history
+│   │   └── api/
+│   │       ├── analyze/route.ts        # Main analysis endpoint
+│   │       └── sessions/
+│   │           ├── route.ts            # List sessions
+│   │           └── [id]/route.ts       # Get/delete session
+│   ├── components/
+│   │   ├── shared/                     # Navbar, CopyButton, Spinner
+│   │   └── results/                    # ScoreGauge, Keywords, Bullets, etc.
+│   ├── lib/
+│   │   ├── providers/index.ts          # LLM adapter (OpenRouter/HF/Ollama)
+│   │   ├── scoring/
+│   │   │   ├── index.ts               # Hybrid score calculator
+│   │   │   ├── keywords.ts            # Keyword extraction & normalization
+│   │   │   └── formatting.ts          # ATS formatting checks
+│   │   ├── prompts/index.ts           # Prompt templates
+│   │   ├── storage.ts                 # JSON session storage
+│   │   └── utils.ts                   # Utilities + export generators
+│   └── types/index.ts                 # TypeScript interfaces
+├── data/
+│   ├── seed.json                       # Sample test data
+│   └── sessions/                       # Created at runtime (gitignored)
+├── .env.example                        # Environment variable template
+└── README.md
+```
+
+## Scoring Methodology
+
+The ATS score is a **weighted composite** across 6 dimensions:
+
+| Dimension | Weight | Method |
+|-----------|--------|--------|
+| Keyword Match | 35% | Extracted JD keywords vs resume — regex + synonym normalization |
+| Required Skills | 20% | Hard/soft skills from JD vs resume — keyword matching |
+| Tools & Platforms | 15% | Tech tools, software, languages — pattern matching |
+| Education & Certs | 10% | Required education levels and certifications |
+| Formatting | 10% | Heuristic check for ATS-unfriendly elements |
+| Responsibility Alignment | 10% | LLM-assessed (falls back to keyword overlap) |
+
+Keyword stuffing (4+ repetitions) triggers a penalty of up to 20 points on the keyword score.
+
+## LLM Provider Architecture
+
+The app uses an **adapter pattern** for LLM providers:
+
+```
+getProvider() → OpenRouterProvider | HuggingFaceProvider | OllamaProvider
+```
+
+All providers implement the `LLMProvider` interface:
+- `generate(messages, options): Promise<string>`
+- `isAvailable(): boolean`
+
+To add a new provider, implement the interface in `src/lib/providers/index.ts`.
+
+## Limitations
+
+> **Important: Please read before using**
+
+1. **ATS scores are estimates.** Real ATS systems (Workday, Greenhouse, Lever, iCIMS, Taleo) vary widely in how they parse and score resumes. This tool provides a keyword-based estimate that may not reflect your actual score in any specific system.
+
+2. **No guaranteed hiring outcomes.** A higher ATS score does not guarantee interviews or job offers. ATS compatibility is one factor among many.
+
+3. **AI-generated content must be reviewed.** All suggestions are generated based on your resume. You must verify every piece of generated content for accuracy, truthfulness, and relevance before submitting.
+
+4. **Formatting checks are heuristic.** The app analyzes pasted plain text. Actual PDF/Word formatting issues may differ. Use the heuristic warnings as a guide, not a definitive verdict.
+
+5. **The app does not fabricate experience.** Prompts are engineered to prevent hallucinated credentials, but AI models can occasionally make mistakes. Always review generated output carefully.
+
+6. **Privacy.** Your resume and job description are sent to your configured LLM provider (OpenRouter, HuggingFace, or Ollama). If using a local Ollama instance, data never leaves your machine. Review your provider's privacy policy before submitting sensitive information.
+
+## Contributing
+
+Issues and PRs welcome. This is an MVP — there's room to improve scoring algorithms, add more providers, and enhance the UI.
+
+## License
+
+MIT
