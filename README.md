@@ -213,6 +213,8 @@ To add a new provider, implement the interface in `src/lib/providers/index.ts`.
 
 6. **Privacy.** Your resume and job description are sent to your configured LLM provider (OpenRouter, HuggingFace, or Ollama). If using a local Ollama instance, data never leaves your machine. Review your provider's privacy policy before submitting sensitive information.
 
+7. **Secrets.** Never commit API keys. Put real keys only in **`.env.local`** (gitignored) or your host’s environment settings. If a key was ever pushed to Git, **revoke it in the provider dashboard** and create a new one — rewriting history does not guarantee copies on forks or mirrors.
+
 ## Contributing
 
 Issues and PRs welcome. This is an MVP — there's room to improve scoring algorithms, add more providers, and enhance the UI.
