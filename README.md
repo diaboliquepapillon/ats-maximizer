@@ -104,6 +104,19 @@ npm run build
 npm start
 ```
 
+## Deploy on Netlify
+
+1. Push this repo to GitHub/GitLab/Bitbucket.
+2. In [Netlify](https://app.netlify.com) → **Add new site** → **Import an existing project** → pick the repo.
+3. Build settings are read from **`netlify.toml`** (`npm run build`, Node 20). Netlify detects Next.js and uses the OpenNext adapter automatically.
+4. Under **Site configuration → Environment variables**, add at least:
+   - **`OPENROUTER_API_KEY`** and **`MODEL_NAME`** (or other provider vars from `.env.example`) for AI features.
+   - **`UPSTASH_REDIS_REST_URL`** and **`UPSTASH_REDIS_REST_TOKEN`** if you want sessions and rate limits to persist on serverless (recommended for production).
+5. Optional: **`NEXT_PUBLIC_SITE_URL`** = your canonical URL (e.g. `https://your-domain.com`). If omitted, the app uses Netlify’s **`URL`** for metadata and Open Graph.
+6. Redeploy after changing env vars.
+
+Long-running **`/api/analyze`** requests can hit **function time limits** on lower Netlify tiers; use a responsive model or a higher timeout plan if analyses fail with timeouts.
+
 ## Usage
 
 1. Go to `/dashboard`

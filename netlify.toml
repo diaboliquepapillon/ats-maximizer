@@ -1,0 +1,18 @@
+# Netlify — Next.js (App Router) via managed OpenNext adapter (no plugin pin required).
+# Connect this repo in the Netlify UI: Site settings → Build & deploy → use defaults or below.
+
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Optional (Netlify UI → Environment variables):
+#   NEXT_PUBLIC_SITE_URL     — canonical URL if you use a custom domain (otherwise Netlify sets URL)
+#   OPENROUTER_API_KEY, MODEL_NAME — AI features
+#   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN — persistent sessions + rate limits on serverless
+#
+# Long /api/analyze runs may hit the default function timeout on the free tier; upgrade or use a faster model if needed.
+#
+# Skew protection (fewer asset mismatches during deploys):
+#   NETLIFY_NEXT_SKEW_PROTECTION=true

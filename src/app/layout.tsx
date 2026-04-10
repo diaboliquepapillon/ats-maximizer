@@ -6,9 +6,15 @@ import Navbar from '@/components/shared/Navbar'
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', adjustFontFallback: true })
 
-const defaultSite =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+function siteOrigin(): string {
+  const trim = (u: string) => u.replace(/\/$/, '')
+  if (process.env.NEXT_PUBLIC_SITE_URL) return trim(process.env.NEXT_PUBLIC_SITE_URL)
+  if (process.env.URL) return trim(process.env.URL)
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
+  return 'http://localhost:3000'
+}
+
+const defaultSite = siteOrigin()
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultSite),
