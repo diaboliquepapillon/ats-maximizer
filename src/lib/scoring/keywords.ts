@@ -111,28 +111,55 @@ export function canonicalize(kw: string): string {
   return SYNONYM_MAP[normalized] ?? normalized
 }
 
-/** Check if a keyword from the JD appears in the resume text */
-export function keywordInText(keyword: string, text: string): boolean {
+/** Map canonical form → alias strings that normalize to it (built once; avoids O(n) synonym scans per keyword). */
+const ALIASES_BY_CANON: Map<string, readonly string[]> = (() => {
+  const bucket = new Map<string, Set<string>>()
+  for (const [alias, canonical] of Object.entries(SYNONYM_MAP)) {
+    let set = bucket.get(canonical)
+    if (!set) {
+      set = new Set()
+      bucket.set(canonical, set)
+    }
+    set.add(alias)
+  }
+  const out = new Map<string, readonly string[]>()
+  for (const [canon, set] of bucket) {
+    out.set(canon, [...set])
+  }
+  return out
+})()
+
+/**
+ * Fast path when the resume is already lowercased: O(1) per synonym bucket instead of scanning the whole map,
+ * and no repeated full-string lowercase.
+ */
+export function keywordMatchesResume(keyword: string, resumeLower: string): boolean {
   const canon = canonicalize(keyword)
-  const normalizedText = text.toLowerCase()
 
-  // Direct match
-  if (normalizedText.includes(canon)) return true
+  if (resumeLower.includes(canon)) return true
 
-  // Handle plural/singular
   const singular = canon.replace(/ies$/, 'y').replace(/s$/, '')
   const plural = canon.endsWith('s') ? canon : canon + 's'
 
-  if (normalizedText.includes(singular)) return true
-  if (normalizedText.includes(plural)) return true
+  if (resumeLower.includes(singular)) return true
+  if (resumeLower.includes(plural)) return true
 
-  // Check synonyms in both directions
-  for (const [alias, canonical] of Object.entries(SYNONYM_MAP)) {
-    if (canonical === canon && normalizedText.includes(alias)) return true
-    if (alias === canon && normalizedText.includes(canonical)) return true
+  const aliases = ALIASES_BY_CANON.get(canon)
+  if (aliases) {
+    for (const a of aliases) {
+      if (resumeLower.includes(a)) return true
+    }
   }
 
+  const forward = (SYNONYM_MAP as Record<string, string>)[canon]
+  if (forward !== undefined && resumeLower.includes(forward)) return true
+
   return false
+}
+
+/** Check if a keyword from the JD appears in the resume text */
+export function keywordInText(keyword: string, text: string): boolean {
+  return keywordMatchesResume(keyword, text.toLowerCase())
 }
 
 /** Extract structured keywords from a job description */
@@ -241,9 +268,9 @@ export function detectGenericPhrases(text: string): string[] {
   return [...found]
 }
 
-/** Detect keyword stuffing: returns list of over-used keywords */
-export function detectKeywordStuffing(text: string, threshold = 4): string[] {
-  const words = text.toLowerCase().split(/\W+/).filter(w => w.length > 3)
+/** Detect keyword stuffing on already-lowercased resume text (avoids a second full scan). */
+export function detectKeywordStuffingLower(resumeLower: string, threshold = 4): string[] {
+  const words = resumeLower.split(/\W+/).filter(w => w.length > 3)
   const freq: Record<string, number> = {}
   for (const w of words) {
     if (!STOP_WORDS.has(w)) {
@@ -253,4 +280,9 @@ export function detectKeywordStuffing(text: string, threshold = 4): string[] {
   return Object.entries(freq)
     .filter(([, count]) => count >= threshold)
     .map(([word]) => word)
+}
+
+/** Detect keyword stuffing: returns list of over-used keywords */
+export function detectKeywordStuffing(text: string, threshold = 4): string[] {
+  return detectKeywordStuffingLower(text.toLowerCase(), threshold)
 }

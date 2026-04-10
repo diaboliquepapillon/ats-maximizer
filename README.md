@@ -15,7 +15,7 @@ A production-ready web app that helps job seekers tailor their resume and cover 
 - **Truthfulness Validator** — Flags any output that risks overstating experience
 - **Role & Tone Selectors** — 6 roles × 4 tones for targeted output
 - **Export** — Download as plain text or markdown
-- **History** — Local session storage with up to 50 analyses
+- **Career tracker** — Saved evaluations with optional posting URL and pipeline status (up to 50 sessions)
 
 ## Tech Stack
 
@@ -24,6 +24,28 @@ A production-ready web app that helps job seekers tailor their resume and cover 
 - **UI**: Custom components built on Radix UI primitives
 - **Storage**: Local JSON file storage (no database required)
 - **LLM**: Pluggable provider — OpenRouter, HuggingFace, or Ollama
+
+## Troubleshooting
+
+| Problem | What to do |
+|--------|------------|
+| **404 on CSS/JS** (`layout.css`, `main-app.js`) | The app is pinned to **port 3000** (`package.json`). Open **http://localhost:3000** — not 3001 if Next picked another port elsewhere. |
+| **AI features disabled / scoring only** | Create `.env.local` from `.env.example`, set **`OPENROUTER_API_KEY`** (or HF/Ollama), and **`MODEL_NAME`**. Restart `npm run dev`. |
+| **429 Too many analyses** | Rate limiting is enabled. Wait a minute and retry, or adjust limits in `src/lib/rate-limit.ts` for local dev. |
+| **Sessions disappear on deploy** | Without **Upstash** (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`), sessions use **`data/sessions/`** on the server filesystem — ephemeral on Vercel/serverless. Add Upstash for persistence. |
+| **Request too large (413)** | Total pasted text (JD + resume + notes + letter) must stay under **400,000 characters**. Shorten paste or trim sections. |
+| **Weak or empty strategist panels** | Some models return malformed JSON; try another **`MODEL_NAME`** on OpenRouter. Keyword scoring still runs without the LLM. |
+
+### Commands
+
+```bash
+npm install          # dependencies
+npm run dev          # http://localhost:3000
+npm test             # unit tests
+npm run bench        # scoring benchmarks (Vitest)
+npm run build        # production build check
+npm run test:e2e     # Playwright (run dev on 3000 in another terminal first)
+```
 
 ## Setup
 
@@ -88,9 +110,9 @@ npm start
 2. Select your **target role** and **tone**
 3. Paste the **full job description**
 4. Paste your **resume as plain text**
-5. Click **Optimize My Resume**
+5. Click **Generate ATS Elite package** (or your primary action button on the form)
 6. Review your results at `/results/[id]`
-7. View past sessions at `/history`
+7. Manage saved runs at **`/tracker`** (past `/history` URLs redirect here)
 
 ### Sample Data
 
@@ -107,7 +129,7 @@ ats-maximizer/
 │   │   ├── globals.css                 # Global styles
 │   │   ├── dashboard/page.tsx          # Analysis form
 │   │   ├── results/[id]/page.tsx       # Results view
-│   │   ├── history/page.tsx            # Session history
+│   │   ├── tracker/page.tsx            # Career tracker (saved sessions)
 │   │   └── api/
 │   │       ├── analyze/route.ts        # Main analysis endpoint
 │   │       └── sessions/
@@ -123,7 +145,7 @@ ats-maximizer/
 │   │   │   ├── keywords.ts            # Keyword extraction & normalization
 │   │   │   └── formatting.ts          # ATS formatting checks
 │   │   ├── prompts/index.ts           # Prompt templates
-│   │   ├── storage.ts                 # JSON session storage
+│   │   ├── session-store/             # Filesystem or Upstash sessions
 │   │   └── utils.ts                   # Utilities + export generators
 │   └── types/index.ts                 # TypeScript interfaces
 ├── data/

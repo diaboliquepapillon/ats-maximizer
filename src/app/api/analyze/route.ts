@@ -121,8 +121,9 @@ export async function POST(request: NextRequest) {
   }
 
   // ---- Step 1: Run local scoring (always works, no LLM needed) ----
-  const scoring = calculateHybridScore({ jobDescription, resume })
-  const { warnings: formattingWarnings } = checkFormatting(resume)
+  const resumeLower = resume.toLowerCase()
+  const scoring = calculateHybridScore({ jobDescription, resume, resumeLower })
+  const { warnings: formattingWarnings } = checkFormatting(resume, { resumeLower })
 
   let provider
   let llmAvailable = false

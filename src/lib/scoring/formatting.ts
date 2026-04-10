@@ -3,8 +3,16 @@
 // ============================================================
 import type { FormattingWarning } from '@/types'
 
+export interface CheckFormattingOptions {
+  /** When already computed (e.g. hybrid scorer), avoids a second full-resume lowercase pass */
+  resumeLower?: string
+}
+
 /** Detect ATS-unfriendly formatting issues in pasted resume text */
-export function checkFormatting(resumeText: string): {
+export function checkFormatting(
+  resumeText: string,
+  options?: CheckFormattingOptions
+): {
   warnings: FormattingWarning[]
   score: number
 } {
@@ -24,8 +32,10 @@ export function checkFormatting(resumeText: string): {
     score -= 15
   }
 
+  const lines = resumeText.split('\n')
+
   // Check for table-like formatting (multiple pipe characters)
-  const pipeLines = resumeText.split('\n').filter(l => (l.match(/\|/g) ?? []).length >= 2)
+  const pipeLines = lines.filter(l => (l.match(/\|/g) ?? []).length >= 2)
   if (pipeLines.length >= 2) {
     warnings.push({
       type: 'tables',
@@ -38,7 +48,6 @@ export function checkFormatting(resumeText: string): {
   }
 
   // Check for multi-column layout (many consecutive lines of similar short length)
-  const lines = resumeText.split('\n')
   let shortLineClusters = 0
   let consecutiveShort = 0
   for (const line of lines) {
@@ -61,7 +70,7 @@ export function checkFormatting(resumeText: string): {
   }
 
   // Check for missing standard sections
-  const lowerText = resumeText.toLowerCase()
+  const lowerText = options?.resumeLower ?? resumeText.toLowerCase()
   const requiredSections = [
     { key: 'experience', label: 'Work Experience' },
     { key: 'education', label: 'Education' },

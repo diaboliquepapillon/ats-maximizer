@@ -24,6 +24,17 @@ describe('calculateHybridScore', () => {
     })
     expect(typeof out.breakdown.seniorityAlignment).toBe('number')
   })
+
+  it('matches when resumeLower is precomputed (analyze route path)', () => {
+    const jd = 'We need Python, SQL, AWS. Build pipelines.'
+    const resume = 'Python SQL aws pipelines experience'
+    const resumeLower = resume.toLowerCase()
+    const a = calculateHybridScore({ jobDescription: jd, resume })
+    const b = calculateHybridScore({ jobDescription: jd, resume, resumeLower })
+    expect(b.breakdown).toEqual(a.breakdown)
+    expect(b.matchedKeywords).toEqual(a.matchedKeywords)
+    expect(b.missingKeywords).toEqual(a.missingKeywords)
+  })
 })
 
 describe('determineAlignmentLevel', () => {

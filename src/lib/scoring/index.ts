@@ -3,13 +3,19 @@
 // 35% keyword | 20% skills | 15% tools | 10% responsibilities | 10% format | 10% seniority
 // ============================================================
 import type { ScoreBreakdown, ExtractedKeywords, AnalysisResult } from '@/types'
-import { extractKeywordsFromJD, keywordInText, detectKeywordStuffing } from './keywords'
+import {
+  extractKeywordsFromJD,
+  keywordMatchesResume,
+  detectKeywordStuffingLower,
+} from './keywords'
 import { checkFormatting } from './formatting'
 import { estimateSeniorityAlignment } from './seniority'
 
 export interface ScoringInput {
   jobDescription: string
   resume: string
+  /** When callers already lowercased the resume (e.g. analyze route), avoids duplicate scans */
+  resumeLower?: string
   llmResponsibilityScore?: number
   llmSeniorityScore?: number
 }
@@ -36,8 +42,8 @@ const WEIGHTS = {
 
 export function calculateHybridScore(input: ScoringInput): ScoringOutput {
   const jdKeywords = extractKeywordsFromJD(input.jobDescription)
-  const resumeLower = input.resume.toLowerCase()
-  const stuffedKeywords = detectKeywordStuffing(input.resume)
+  const resumeLower = input.resumeLower ?? input.resume.toLowerCase()
+  const stuffedKeywords = detectKeywordStuffingLower(resumeLower)
 
   // ---- 1. Keyword Match Score (35%) ----
   const allJdKws = jdKeywords.allKeywords
@@ -45,7 +51,7 @@ export function calculateHybridScore(input: ScoringInput): ScoringOutput {
   const missing: string[] = []
 
   for (const kw of allJdKws) {
-    if (keywordInText(kw, input.resume)) {
+    if (keywordMatchesResume(kw, resumeLower)) {
       matched.push(kw)
     } else {
       missing.push(kw)
@@ -61,14 +67,14 @@ export function calculateHybridScore(input: ScoringInput): ScoringOutput {
 
   // ---- 2. Required Skills Match (20%) ----
   const skillsToCheck = [...jdKeywords.hardSkills, ...jdKeywords.softSkills]
-  const matchedSkills = skillsToCheck.filter(s => keywordInText(s, input.resume))
+  const matchedSkills = skillsToCheck.filter(s => keywordMatchesResume(s, resumeLower))
   const requiredSkillsScore =
     skillsToCheck.length > 0
       ? Math.round((matchedSkills.length / skillsToCheck.length) * 100)
       : 50
 
   // ---- 3. Tool/Platform Match (15%) ----
-  const matchedTools = jdKeywords.tools.filter(t => keywordInText(t, input.resume))
+  const matchedTools = jdKeywords.tools.filter(t => keywordMatchesResume(t, resumeLower))
   const toolScore =
     jdKeywords.tools.length > 0
       ? Math.round((matchedTools.length / jdKeywords.tools.length) * 100)
@@ -83,7 +89,7 @@ export function calculateHybridScore(input: ScoringInput): ScoringOutput {
   }
 
   // ---- 5. Formatting (10%) ----
-  const { score: formattingScore } = checkFormatting(input.resume)
+  const { score: formattingScore } = checkFormatting(input.resume, { resumeLower })
 
   // ---- 6. Responsibility alignment (10%) ----
   // Use LLM score if provided, otherwise estimate from responsibility keywords in resume
