@@ -17,6 +17,16 @@ A production-ready web app that helps job seekers tailor their resume and cover 
 - **Export** — Download as plain text or markdown
 - **Career tracker** — Saved evaluations with optional posting URL and pipeline status (up to 50 sessions)
 
+## Career-Ops upstream (Santifer)
+
+The **[santifer/career-ops](https://github.com/santifer/career-ops)** project (MIT) is vendored as a **Git submodule** under [`external/career-ops`](./external/career-ops). It is the multi-mode Claude Code system described at [santifer.io/career-ops-system](https://santifer.io/career-ops-system) — separate from this Next.js app. After cloning, run:
+
+```bash
+git submodule update --init --recursive
+```
+
+See [`external/README.md`](./external/README.md). Netlify builds set `GIT_SUBMODULE_STRATEGY=recursive` in `netlify.toml` so the submodule is checked out on deploy.
+
 ## Tech Stack
 
 - **Framework**: Next.js 14 with TypeScript (App Router)
@@ -164,6 +174,9 @@ ats-maximizer/
 ├── data/
 │   ├── seed.json                       # Sample test data
 │   └── sessions/                       # Created at runtime (gitignored)
+├── external/
+│   ├── README.md                       # Submodule: santifer/career-ops (MIT)
+│   └── career-ops/                     # git submodule (run submodule init)
 ├── .env.example                        # Environment variable template
 └── README.md
 ```

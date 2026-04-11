@@ -6,6 +6,8 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Pull in public submodule https://github.com/santifer/career-ops (MIT)
+  GIT_SUBMODULE_STRATEGY = "recursive"
 
 # Optional (Netlify UI → Environment variables):
 #   NEXT_PUBLIC_SITE_URL     — canonical URL if you use a custom domain (otherwise Netlify sets URL)
